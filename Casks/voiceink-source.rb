@@ -1,9 +1,9 @@
 cask "voiceink-source" do
-  version "2026.12.07.091711-9e3c0774"
-  sha256 "c8c1e9cbdd8bb08d7b616436c90b3bc1177024085796f07899665533e8c5bf6f"
+  version "2026.12.08.144255-baf4556c"
+  sha256 "2047d82b9008ed4e87e5888fccba45d2eb64b4e3f1a30ee48b5ab78e98be4dcb"
 
   # Managed by scripts/update-voiceink-cask.rb.
-  voiceink_upstream_revision = "9e3c0774df80a2ecc177bc97cc6f7f898e23a17e"
+  voiceink_upstream_revision = "baf4556c6d62d70d2f85d4526f39bca26d362c0f"
   whisper_cpp_revision = "52a939a2a762224e255d366c1182b2af4dd1a032"
   whisper_cpp_sha256 = "6212572f00e887698440dbbf87aef27de6e56dbe73907f6148686ec55d584a19"
 
