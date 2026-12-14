@@ -2,12 +2,12 @@ class TelegramMcpSource < Formula
   desc "Telegram MCP server powered by Telethon"
   homepage "https://github.com/chigwell/telegram-mcp"
   # Managed by scripts/update-telegram-mcp-formula.rb.
-  telegram_mcp_upstream_tag = "v3.3.65"
-  # telegram_mcp_upstream_revision = "de3121fbc9c78dc08b80c6df909a7d04a05a1160"
+  telegram_mcp_upstream_tag = "v3.5.25"
+  # telegram_mcp_upstream_revision = "0329e1d2f6908215b930fe24944ddb587ae895cc"
 
   url "https://github.com/chigwell/telegram-mcp/archive/refs/tags/#{telegram_mcp_upstream_tag}.tar.gz"
-  version "3.3.65"
-  sha256 "3128aee127055caf406604c15615a1802f2e23056a9807111ca75b63d991a68c"
+  version "3.5.25"
+  sha256 "9ccc18308fd9b221635462293367d63f483f9a01b495cc60f42bacc47b5cdf63"
   license "Apache-2.0"
 
   # The project must come from this GitHub source archive. The PyPI project
