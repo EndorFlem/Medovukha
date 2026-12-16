@@ -1,6 +1,6 @@
 cask "aseprite-source" do
-  version "1.3.18.6,1"
-  sha256 "fa9dd07a0c2a5ec91a4166333296bbb9e5c237933b59875d0cfee849d2358306"
+  version "1.3.18.7,1"
+  sha256 "51942914c0d714a840e9e4c69a88e5455b83c15c32005f811263773fda620618"
 
   url "https://github.com/aseprite/aseprite/releases/download/v#{version.csv.first}/Aseprite-v#{version.csv.first}-Source.zip"
   name "Aseprite source build"
