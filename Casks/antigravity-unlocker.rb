@@ -1,6 +1,6 @@
 cask "antigravity-unlocker" do
-  version "2.39.0.2"
-  sha256 "f90f5e9b56609c3486b1608dac942b0c7f705ac4377f7c4e65058de31b8663bb"
+  version "2.42.0"
+  sha256 "d6b9b517109f672f11d9c38e57d35fb6c0e30dbbadf7449b8dd533140c468aba"
 
   url "https://github.com/confeden/Antigravity/releases/download/v#{version}/AG_#{version}_macos.tar.gz"
   name "Antigravity Unlocker"
