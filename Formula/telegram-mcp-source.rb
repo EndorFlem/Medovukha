@@ -9,6 +9,7 @@ class TelegramMcpSource < Formula
   version "3.5.41"
   sha256 "7785c9fec35f6972c03a2a7463e4a4bd062033994b4b47e3351e2a280d2889cb"
   license "Apache-2.0"
+  revision 1
 
   # The project must come from this GitHub source archive. The PyPI project
   # named telegram-mcp is unrelated and is explicitly rejected upstream.
@@ -19,82 +20,29 @@ class TelegramMcpSource < Formula
   depends_on "uv"
 
   def install
-    libexec.install Dir["*"]
-    runtime_revision = "1"
+    # The generator reads and writes the same .env in the user's state directory.
+    inreplace "session_string_generator.py", /^load_dotenv\(\)$/, 'load_dotenv(".env")'
+    libexec.install "pyproject.toml", "uv.lock", "telegram_mcp", "main.py",
+                    "session_string_generator.py", "sanitize.py"
 
-    runner = <<~SH
-      #!/bin/bash
-      set -euo pipefail
-
-      source_root="#{opt_libexec}"
-      state_root="${TELEGRAM_MCP_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/telegram-mcp}"
-      venv_root="$state_root/venv"
-      revision_file="$state_root/installed-revision"
-      lock_dir="$state_root/sync.lock"
-      command_name="${1:-}"
-      shift || true
-
-      case "$command_name" in
-        telegram-mcp|telegram-mcp-generate-session) ;;
-        *)
-          echo "Usage: telegram-mcp-runner <telegram-mcp|telegram-mcp-generate-session> [args...]" >&2
-          exit 64
-          ;;
-      esac
-
-      mkdir -p "$state_root"
-
-      release_lock() {
-        /bin/rm -f "$lock_dir/pid"
-        /bin/rmdir "$lock_dir" 2>/dev/null || true
-      }
-
-      sync_if_needed() {
-        while ! mkdir "$lock_dir" 2>/dev/null; do
-          lock_pid="$(/usr/bin/sed -n '1p' "$lock_dir/pid" 2>/dev/null || true)"
-          case "$lock_pid" in
-            ''|*[!0-9]*) lock_pid='' ;;
-          esac
-          if [ -z "$lock_pid" ] || ! kill -0 "$lock_pid" 2>/dev/null; then
-            /bin/rm -rf "$lock_dir"
-            continue
-          fi
-          sleep 1
-        done
-        printf '%s\n' "$$" > "$lock_dir/pid"
-        trap release_lock EXIT INT TERM
-
-        installed_revision="$(/usr/bin/sed -n '1p' "$revision_file" 2>/dev/null || true)"
-        command_path="$venv_root/bin/$command_name"
-        command_interpreter="$(/usr/bin/sed -n '1s/^#!//p' "$command_path" 2>/dev/null || true)"
-        if [ ! -x "$command_path" ] || \
-           [ "$installed_revision" != "#{version}-r#{runtime_revision}" ] || \
-           [ "$command_interpreter" != "$venv_root/bin/python" ]; then
-          UV_PROJECT_ENVIRONMENT="$venv_root" uv sync \
-            --project "$source_root" \
-            --frozen \
-            --no-dev \
-            --python 3.13 >&2
-
-          printf '%s\n' "#{version}-r#{runtime_revision}" > "$revision_file.tmp.$$"
-          /bin/mv "$revision_file.tmp.$$" "$revision_file"
-        fi
-      }
-
-      sync_if_needed
-      release_lock
-      trap - EXIT INT TERM
-
-      cd "$state_root"
-      exec "$venv_root/bin/$command_name" "$@"
-    SH
-    (libexec/"telegram-mcp-runner").write runner
-    chmod 0755, libexec/"telegram-mcp-runner"
-
-    %w[telegram-mcp telegram-mcp-generate-session].each do |command_name|
+    {
+      "telegram-mcp"                  => "main.py",
+      "telegram-mcp-generate-session" => "session_string_generator.py",
+    }.each do |command_name, script|
       (bin/command_name).write <<~SH
         #!/bin/bash
-        exec "#{opt_libexec}/telegram-mcp-runner" "#{command_name}" "$@"
+        set -eu
+        umask 077
+        state_root="${TELEGRAM_MCP_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/telegram-mcp}"
+        mkdir -p "$state_root"
+        cd "$state_root"
+        export UV_PROJECT_ENVIRONMENT="$PWD/venv"
+        if [ -f .env ]; then
+          export TELEGRAM_ENV_FILE="${TELEGRAM_ENV_FILE-$PWD/.env}"
+        fi
+        "#{Formula["uv"].opt_bin}/uv" sync --project "#{libexec}" \\
+          --frozen --no-dev --python 3.13 --no-install-project --inexact >&2
+        exec "$UV_PROJECT_ENVIRONMENT/bin/python" -EsB "#{libexec}/#{script}" "$@"
       SH
       chmod 0755, bin/command_name
     end
@@ -118,6 +66,6 @@ class TelegramMcpSource < Formula
     assert_path_exists libexec/"pyproject.toml"
     assert_path_exists bin/"telegram-mcp"
     assert_path_exists bin/"telegram-mcp-generate-session"
-    assert_match "chigwell/telegram-mcp", File.read(libexec/"README.md")
+    assert_match "chigwell/telegram-mcp", File.read(libexec/"pyproject.toml")
   end
 end

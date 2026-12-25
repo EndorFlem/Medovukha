@@ -106,6 +106,7 @@ archive_sha256 = Digest::SHA256.hexdigest(http_get(
 ))
 
 updated = formula.dup
+updated.sub!(/^  revision \d+\n/, "") if current_tag_match[1] != release_tag
 updated.sub!(/(telegram_mcp_upstream_tag\s*=\s*")[^"]+(")/) do
   "#{Regexp.last_match(1)}#{release_tag}#{Regexp.last_match(2)}"
 end
