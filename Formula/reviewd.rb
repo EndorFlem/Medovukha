@@ -6,9 +6,11 @@ class Reviewd < Formula
   url "https://files.pythonhosted.org/packages/a3/f3/ce7fc8d14de23c6f6aa8b159b53138f6502e3610a25bc2fea7b948a88414/reviewd-0.8.0.tar.gz"
   sha256 "41def853d53111a67982704f24f2ad8b52b26e2ee3f9114fbd302ea22d5908b7"
   license "MIT"
+  revision 1
 
-  depends_on "git"
   depends_on "python@3.14"
+
+  uses_from_macos "git"
 
   resource "anyio" do
     url "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz"
