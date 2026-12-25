@@ -92,6 +92,7 @@ cask "voiceink-source" do
     whisper_parent="$HOME/VoiceInk-Dependencies"
     whisper_root="$whisper_parent/whisper.cpp"
     whisper_framework="$whisper_root/build-apple/whisper.xcframework"
+    whisper_binary="$whisper_framework/macos-arm64/whisper.framework/whisper"
     whisper_marker="$whisper_root/.voiceink-source-revision"
     whisper_revision="52a939a2a762224e255d366c1182b2af4dd1a032"
     whisper_sha256="6212572f00e887698440dbbf87aef27de6e56dbe73907f6148686ec55d584a19"
@@ -105,7 +106,8 @@ cask "voiceink-source" do
       mv "$temporary_archive" "$whisper_archive"
     fi
 
-    if [ ! -d "$whisper_framework" ] || [ ! -f "$whisper_marker" ] || [ "$(sed -n '1p' "$whisper_marker" 2>/dev/null || true)" != "$whisper_revision" ]; then
+    if [ "$(cat "$whisper_marker" 2>/dev/null || true)" != "$whisper_revision" ] ||
+       [ "$(lipo -archs "$whisper_binary" 2>/dev/null || true)" != arm64 ]; then
       /bin/rm -rf "$whisper_root"
       extraction_dir="$whisper_parent/.whisper-extract.$$"
       mkdir -p "$extraction_dir"
@@ -116,10 +118,18 @@ cask "voiceink-source" do
       /bin/rm -rf "$extraction_dir"
 
       cd "$whisper_root"
-      grep -Fq 'echo "Building for iOS simulator..."' build-xcframework.sh || \
-        die "Whisper build script layout changed; review the macOS-only build"
-      awk 'index($0, "echo \"Building for iOS simulator...\"") == 1 { exit } { print }' \
-        build-xcframework.sh > build-macos-only.sh
+      # Whisper sets the linker architectures independently of CMake.
+      awk '
+        /^echo "Building for iOS simulator/ { found_start = 1; exit }
+        /sdk="macosx"/ { macos = 1 }
+        macos && /archs="/ {
+          sub(/archs="[^"]*"/, "archs=\"arm64\"")
+          patched++
+          macos = 0
+        }
+        { print }
+        END { if (!found_start || patched != 1) exit 1 }
+      ' build-xcframework.sh > build-macos-only.sh || die "Whisper macOS linker settings changed"
       cat >> build-macos-only.sh <<'WHISPER_SH'
 
     echo "Building macOS-only whisper.xcframework..."
@@ -130,7 +140,7 @@ cask "voiceink-source" do
     test -x "$CC"
     test -x "$CXX"
     test -d "$SDKROOT"
-    cmake -B build-macos -G Xcode "${COMMON_CMAKE_ARGS[@]}" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOS_MIN_OS_VERSION}" -DCMAKE_OSX_SYSROOT="$SDKROOT" -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_C_FLAGS="${COMMON_C_FLAGS}" -DCMAKE_CXX_FLAGS="${COMMON_CXX_FLAGS}" -DWHISPER_COREML="ON" -DWHISPER_COREML_ALLOW_FALLBACK="ON" -S .
+    cmake -B build-macos -G Xcode "${COMMON_CMAKE_ARGS[@]}" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOS_MIN_OS_VERSION}" -DCMAKE_OSX_SYSROOT="$SDKROOT" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_C_FLAGS="${COMMON_C_FLAGS}" -DCMAKE_CXX_FLAGS="${COMMON_CXX_FLAGS}" -DWHISPER_COREML="ON" -DWHISPER_COREML_ALLOW_FALLBACK="ON" -S .
     cmake --build build-macos --config Release -- -quiet
 
     setup_framework_structure "build-macos" "${MACOS_MIN_OS_VERSION}" "macos"
@@ -141,6 +151,7 @@ cask "voiceink-source" do
     WHISPER_SH
       chmod 0755 build-macos-only.sh
       ./build-macos-only.sh
+      [ "$(lipo -archs "$whisper_binary")" = arm64 ] || die "Expected an arm64-only Whisper framework"
       printf '%s\n' "$whisper_revision" > "$whisper_marker.tmp"
       mv "$whisper_marker.tmp" "$whisper_marker"
     fi
@@ -305,7 +316,7 @@ cask "voiceink-source" do
         sub(/^[[:space:]]*/, "", line)
         if (!inserted && index(line, "xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Release") == 1) {
           print
-          print "\t\t-skipMacroValidation \\"
+          print "\t\tARCHS=arm64 \\"
           print "\t\t-disableAutomaticPackageResolution \\"
           print "\t\t-onlyUsePackageVersionsFromResolvedFile \\"
           inserted = 1
@@ -335,6 +346,7 @@ cask "voiceink-source" do
     (cd "$source_root" && make local LOCAL_CODESIGN_IDENTITY=-)
     built_app="$HOME/Downloads/VoiceInk.app"
     [ -d "$built_app" ] || die "make local did not produce $built_app"
+    [ "$(lipo -archs "$built_app/Contents/MacOS/VoiceInk")" = arm64 ] || die "Expected an arm64-only VoiceInk executable"
     info_plist="$built_app/Contents/Info.plist"
     [ -f "$info_plist" ] || die "VoiceInk.app has no Info.plist"
     bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info_plist")"
