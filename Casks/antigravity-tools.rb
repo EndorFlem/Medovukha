@@ -1,9 +1,9 @@
 cask "antigravity-tools" do
   arch arm: "aarch64", intel: "x64"
 
-  version "5.0.7"
-  sha256 arm:   "cfccbd8c603ed158a3181e3cabb5df6b3dc548e880623622419928dc503c3c7b",
-         intel: "a7272b03534e62d7a67547b9a2968f3b159324fef08f2915e1db083ba3e74ef4"
+  version "5.0.8"
+  sha256 arm:   "61417eb73d501e062f85ceae91d6a844142af69cc19b5c8dbe49abb968e5e274",
+         intel: "32f6fd80aa74ae9c0f882138b01eb870df4e68e7f138b91969d30c9b7aacf254"
 
   url "https://github.com/lbjlaq/Antigravity-Manager/releases/download/v#{version}/Antigravity.Tools_#{version}_#{arch}.dmg"
   name "Antigravity Tools"
